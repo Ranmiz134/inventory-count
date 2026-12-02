@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ספירת מלאי</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#f4f1ea;color:#111;padding:12px;max-width:640px;margin-inline:auto;padding-bottom:40px}
+h1{font-size:24px;margin:6px 0 2px}
+h2{font-size:18px;margin:18px 0 8px}
+.sub{color:#666;font-size:14px;margin-bottom:10px}
+button{font:700 18px inherit;font-family:inherit;border:0;border-radius:14px;padding:16px;width:100%;margin-top:10px;background:#111;color:#fff;cursor:pointer}
+button.sec{background:#e3ded2;color:#111}
+button.mini{width:auto;padding:8px 14px;font-size:15px;margin:0}
+button:disabled{opacity:.4}
+input,textarea,select{font:16px inherit;font-family:inherit;padding:12px;border:1.5px solid #bbb;border-radius:12px;background:#fff;width:100%}
+input[type=number]{font-size:20px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{font:600 16px inherit;padding:12px 18px;border-radius:12px;background:#fff;border:2px solid #ccc;cursor:pointer}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+#camwrap{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000;display:none}
+#camwrap video{width:100%;display:block;max-height:52vh;object-fit:cover}
+#ov{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#status{margin:10px 0 0;font-size:16px;min-height:22px;font-weight:600}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .12s;z-index:50}
+.legend{display:flex;gap:12px;font-size:13px;margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-top:10px;box-shadow:0 1px 3px #0001}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #eee}
+th{color:#666;font-weight:600}
+.mono{font-family:ui-monospace,monospace;direction:ltr;unicode-bidi:embed}
+ul.recent{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+ul.recent li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;padding:10px 12px;border-radius:10px;font-size:14px}
+.pill{font-size:12px;padding:2px 8px;border-radius:8px;background:#eee}
+.pill.bad{background:#fde1e1;color:#8a1313}
+.pill.ok{background:#dff5e1;color:#0b5a1a}
+.pill.pend{background:#fff1cc;color:#6a4a00}
+#topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#pend{font-size:13px;color:#6a4a00}
+.hidden{display:none!important}
+.big{font-size:32px;font-weight:800;text-align:center;padding:6px}
+a{color:#0b57d0}
+.qtybtns{display:flex;gap:8px;margin-top:8px}
+.qtybtns button{margin-top:0}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:12px 20px;border-radius:12px;font-size:16px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<div class="toast" id="toast"></div>
+
+<div id="s-code">
+  <h1>ספירת מלאי</h1>
+  <div class="sub">הכנס את קוד הצוות שקיבלת כדי להתחיל</div>
+  <input id="in-code" placeholder="קוד צוות" autocomplete="off">
+  <button id="b-code">כניסה</button>
+  <div id="code-err" class="sub" style="color:#8a1313"></div>
+</div>
+
+<div id="s-worker" class="hidden">
+  <div id="topbar"><h1>ספירת מלאי</h1><span id="sess-name" class="pill"></span></div>
+  <h2>מי סופר?</h2>
+  <div class="chips" id="worker-chips"></div>
+  <div class="row" style="margin-top:10px">
+    <input id="in-worker" placeholder="שם חדש">
+    <button class="mini sec" id="b-addworker">הוסף</button>
+  </div>
+  <h2>איפה סופרים?</h2>
+  <div class="chips" id="loc-chips"></div>
+  <div class="row" style="margin-top:10px">
+    <input id="in-loc" placeholder="מיקום חדש (למשל: מעבדה, חנות, מחסן)">
+    <button class="mini sec" id="b-addloc">הוסף</button>
+  </div>
+  <button id="b-start" disabled>התחל ספירה</button>
+  <button class="sec" id="b-manager">כניסת מנהל</button>
+</div>
+
+<div id="s-scan" class="hidden">
+  <div id="topbar">
+    <div><b id="cur-worker"></b> · <span id="cur-loc"></span> <button class="mini sec" id="b-chgloc">החלף</button></div>
+    <span id="pend"></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="mini sec" id="mode-serial" style="border:3px solid #111">סיריאל (1 לסריקה)</button>
+    <button class="mini sec" id="mode-qty">כמות (פריט/מק״ט)</button>
+  </div>
+  <div id="camwrap"></div>
+  <div class="legend"><span><i style="background:#1fb43a"></i>נקלט</span><span><i style="background:#f5c400"></i>חדש, ממתין</span><span><i style="background:#e5252a"></i>כפול / שגיאה</span></div>
+  <button id="b-cam">הפעל מצלמה</button>
+  <div id="status"></div>
+  <div class="row">
+    <input id="in-manual" placeholder="הזנה ידנית של ברקוד" autocapitalize="characters" autocomplete="off" style="direction:ltr">
+    <button class="mini" id="b-manual">הוסף</button>
+  </div>
+  <div id="qty-box" class="card hidden">
+    <div class="sub">כמות עבור <b class="mono" id="qty-code"></b> <span id="qty-name"></span></div>
+    <div class="row">
+      <button class="mini sec" id="q-minus">−</button>
+      <input type="number" id="in-qty" value="1" min="1" inputmode="numeric">
+      <button class="mini sec" id="q-plus">+</button>
+    </div>
+    <button id="b-qty-ok">אשר כמות</button>
+    <button class="sec" id="b-qty-cancel">ביטול</button>
+  </div>
+  <div class="big" id="my-total">0</div>
+  <div class="sub" style="text-align:center">הסריקות שלי בספירה הזו</div>
+  <ul class="recent" id="my-recent"></ul>
+  <button class="sec" id="b-end">סיום / החלפת סופר</button>
+</div>
+
+<div id="s-pin" class="hidden">
+  <h1>כניסת מנהל</h1>
+  <input id="in-pin" placeholder="קוד מנהל" inputmode="numeric" autocomplete="off" style="direction:ltr;text-align:center">
+  <button id="b-pin">כניסה</button>
+  <button class="sec" id="b-pin-back">חזרה</button>
+  <div id="pin-err" class="sub" style="color:#8a1313"></div>
+</div>
+
+<div id="s-mgr" class="hidden">
+  <div id="topbar"><h1>לוח בקרה</h1><button class="mini sec" id="b-mgr-back">יציאה</button></div>
+  <div class="sub" id="mgr-sess"></div>
+  <div class="row">
+    <button class="mini sec" id="b-refresh">רענן</button>
+    <a id="sheet-link" target="_blank" rel="noopener"><button class="mini sec">פתח גיליון</button></a>
+  </div>
+  <h2>התקדמות לפי מיקום</h2>
+  <div id="mgr-locs"></div>
+  <h2>סכומים לפי פריט</h2>
+  <div id="mgr-items"></div>
+  <h2>ברקודים לא מוכרים</h2>
+  <div id="mgr-unknown"></div>
+  <h2>לפי סופר</h2>
+  <div id="mgr-workers"></div>
+  <h2>סריקות אחרונות</h2>
+  <div id="mgr-recent"></div>
+  <h2>קטלוג פריטים</h2>
+  <div class="sub">שורה לכל פריט: ברקוד,שם פריט (אפשר גם ברקוד,מק״ט,שם)</div>
+  <textarea id="in-catalog" rows="4" style="direction:ltr" placeholder="7290001234,מטען 65W"></textarea>
+  <button class="sec" id="b-catalog">ייבוא קטלוג</button>
+  <h2>ספירות</h2>
+  <div id="mgr-sessions"></div>
+  <div class="row">
+    <input id="in-session" placeholder="שם ספירה חדשה (למשל: ספירת דצמבר)">
+    <button class="mini" id="b-newsession">פתח ספירה</button>
+  </div>
+  <button class="sec" id="b-closesession">סגור את הספירה הפעילה</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const API='https://script.google.com/macros/s/AKfycbwXiNcshrMwqukKXzZ9p1cK0HaXoMg-jQPTqXgLej-DK9fnD1gcESMLqhVwCAbTaYIg/exec';
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9\u0590-\u05FF]/g,'');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg,bad){const t=$('toast');t.textContent=msg;t.style.background=bad?'#8a1313':'#111';t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600);}
+function flash(color){const f=$('flash');f.style.background=color;f.style.opacity=.28;setTimeout(()=>f.style.opacity=0,180);}
+function beep(ok){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator();o.frequency.value=ok===false?220:880;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},ok===false?250:120);}catch(e){}}
+
+// ---- persistent state ----
+const LS=JSON.parse(localStorage.getItem('inv')||'{}');
+function saveLS(){localStorage.setItem('inv',JSON.stringify(LS));}
+const K=(location.hash.match(/k=([^&]+)/)||[])[1]||LS.k||'';
+LS.k=K;saveLS();
+const deviceId=LS.deviceId||(LS.deviceId='d'+Math.random().toString(36).slice(2,10),saveLS(),LS.deviceId);
+const queue=LS.queue||(LS.queue=[]);
+const myIds=LS.myIds||(LS.myIds=[]);   // scan ids created on this device
+let state=null;      // server state
+let worker=LS.worker||'', loc=LS.loc||'';
+let mode=LS.mode||'serial';
+let pin=sessionStorage.getItem('invpin')||'';
+
+async function apiGet(){
+  const r=await fetch(API+'?k='+encodeURIComponent(LS.k)+'&_='+Date.now());
+  return r.json();
+}
+async function apiPost(body){
+  body.k=LS.k;
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+  return r.json();
+}
+function newId(){return deviceId+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
+
+// ---- offline queue ----
+function pendCount(){return queue.length;}
+function renderPend(){$('pend').textContent=queue.length?queue.length+' ממתינות לסנכרון':'';saveLS();}
+let syncing=false;
+async function syncQueue(){
+  if(syncing||!queue.length)return;
+  syncing=true;
+  try{
+    const batch=queue.slice(0,50);
+    const res=await apiPost({action:'scans',scans:batch});
+    if(res&&res.ok){
+      const status={};(res.results||[]).forEach(r=>{status[r.id]=r.status;});
+      const dups=(res.results||[]).filter(r=>r.status==='dup');
+      dups.forEach(d=>{toast('סיריאל כפול לא נספר (נקלט אצל מישהו אחר)',false);});
+      myScanRows.forEach(r=>{if(status[r.id]==='ok'||status[r.id]==='seen')r.synced=true;if(status[r.id]==='dup')r.dup=true;});
+      const done=new Set(batch.map(s=>s.id));
+      for(let i=queue.length-1;i>=0;i--)if(done.has(queue[i].id))queue.splice(i,1);
+      saveLS();renderPend();renderMyRecent();
+      refreshState(true);
+    }
+  }catch(e){/* stay queued */}
+  syncing=false;
+}
+setInterval(syncQueue,15000);
+window.addEventListener('online',syncQueue);
+
+// ---- state refresh ----
+let refreshing=false;
+async function refreshState(quiet){
+  if(refreshing)return;refreshing=true;
+  try{
+    const s=await apiGet();
+    if(s&&s.ok){state=s;onState(quiet);}
+    else if(s&&s.error==='bad_code'){showScreen('s-code');$('code-err').textContent='קוד שגוי. בדוק עם המנהל.';}
+  }catch(e){if(!quiet)toast('אין חיבור כרגע, הסריקות נשמרות במכשיר',true);}
+  refreshing=false;
+}
+setInterval(()=>{if(state)refreshState(true)},20000);
+
+function catalogName(code){
+  if(!state)return '';
+  const c=state.catalog.find(x=>String(x.code)===String(code));
+  return c?c.name:'';
+}
+function serialSet(){
+  // serials already counted in the active session (from server state + my queue)
+  const set=new Set();
+  if(state&&state.stats&&state.stats.recent){
+    // recent only covers the last 60; rely on server dedupe for the rest
+  }
+  return set;
+}
+
+// ---- scanner (adapted from serial-scan pipeline) ----
+const hasBD='BarcodeDetector' in window;
+let bd=null, video=null, tickTimer=null, running=false, zxReady=false;
+let angIdx=0; const ANGLES=[0,-1,1,-2,2,-3,3,-1.5,1.5,-4,4,-0.5,0.5];
+const ZX_FORMATS=['Code128','Code39','Code93','ITF','EAN13','EAN8','UPCA','UPCE','QRCode','DataMatrix'];
+const SN_FMT=/^(Code128|Code39|Code93|ITF)$/i;
+const isEanLike=t=>/^\d{8}$|^\d{12,14}$/.test(t||'');
+const boxes=new Map();   // overlay boxes: key -> {pts,text,kind,ts}
+const handled=new Map(); // code -> ts (debounce re-reads of the same code)
+const COL={red:'#e5252a',yellow:'#f5c400',green:'#1fb43a'};
+
+function initZx(){
+  try{
+    ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/reader/'+p:pre+p},fireImmediately:true});
+    zxReady=true;
+  }catch(e){zxReady=false;}
+}
+function rotatedFrame(maxDim,deg){
+  const sw=video.videoWidth,sh=video.videoHeight,sc=Math.min(1,maxDim/Math.max(sw,sh));
+  const w=Math.round(sw*sc),h=Math.round(sh*sc),r=Math.abs(deg)*Math.PI/180;
+  const W=Math.ceil(w*Math.cos(r)+h*Math.sin(r)),H=Math.ceil(h*Math.cos(r)+w*Math.sin(r));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.translate(W/2,H/2);g.rotate(deg*Math.PI/180);g.drawImage(video,-w/2,-h/2,w,h);
+  return {data:g.getImageData(0,0,W,H),W,H,w,h,sc,deg};
+}
+function unrotate(p,m){
+  const r=m.deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+  const dx=p.x-m.W/2,dy=p.y-m.H/2;
+  const x=dx*c+dy*s,y=-dx*s+dy*c;
+  return {x:(x+m.w/2)/m.sc,y:(y+m.h/2)/m.sc};
+}
+function fatten(p){
+  const ux=((p[1].x-p[0].x)+(p[2].x-p[3].x))/2,uy=((p[1].y-p[0].y)+(p[2].y-p[3].y))/2;
+  const vx=((p[3].x-p[0].x)+(p[2].x-p[1].x))/2,vy=((p[3].y-p[0].y)+(p[2].y-p[1].y))/2;
+  const wl=Math.hypot(ux,uy)||1,hl=Math.hypot(vx,vy);
+  const cx=(p[0].x+p[1].x+p[2].x+p[3].x)/4,cy=(p[0].y+p[1].y+p[2].y+p[3].y)/4;
+  const nx=-uy/wl,ny=ux/wl,H=Math.max(hl,wl*0.22),a=wl*0.55,h=H*0.6;
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sy])=>({x:cx+ux/wl*a*sx+nx*h*sy,y:cy+uy/wl*a*sx+ny*h*sy}));
+}
+function setBox(key,pts,text,kind){boxes.set(key,{pts,text,kind,ts:performance.now()});}
+function drawOverlay(){
+  if(!running)return;
+  const cv=$('ov'),v=video;
+  if(v&&v.videoWidth){
+    const cw=v.clientWidth,ch=v.clientHeight;
+    if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}
+    const g=cv.getContext('2d');g.direction='ltr';g.textAlign='left';g.clearRect(0,0,cw,ch);
+    const k=cw/v.videoWidth,now=performance.now();
+    [...boxes.entries()].forEach(([key,b])=>{
+      const age=now-b.ts;
+      if(age>1200){boxes.delete(key);return;}
+      if(b.pts.length<4)return;
+      g.globalAlpha=Math.max(0.25,1-age/1200);
+      g.strokeStyle=COL[b.kind];g.lineWidth=b.kind==='green'?5:4;g.lineJoin='round';
+      const q=fatten(b.pts);
+      g.beginPath();q.forEach((p,i)=>{const x=p.x*k,y=p.y*k;i?g.lineTo(x,y):g.moveTo(x,y);});
+      g.closePath();g.stroke();
+      g.fillStyle=COL[b.kind];g.globalAlpha*=0.18;g.fill();g.globalAlpha=1;
+      if(b.text){
+        const tx=Math.min(...q.map(p=>p.x))*k,ty=Math.min(...q.map(p=>p.y))*k;
+        g.font='bold 15px ui-monospace,monospace';const w=g.measureText(b.text).width+10;
+        const X=Math.max(2,Math.min(cw-w-2,tx)),Y=Math.max(20,ty-6);
+        g.fillStyle=COL[b.kind];g.fillRect(X,Y-17,w,21);
+        g.fillStyle=b.kind==='yellow'?'#000':'#fff';g.fillText(b.text,X+5,Y-1);
+      }
+    });
+  }
+  requestAnimationFrame(drawOverlay);
+}
+async function barcodeTick(){
+  if(!running)return;
+  if(video&&video.videoWidth){
+    if(bd){try{const r=await bd.detect(video);r.forEach(x=>onDetected(x.rawValue,x.format,(x.cornerPoints||[]).map(p=>({x:p.x,y:p.y}))));}catch(e){}}
+    if(zxReady){
+      try{
+        const deg=ANGLES[angIdx++%ANGLES.length];
+        const m=rotatedFrame(1280,deg);
+        const r=await ZXingWASM.readBarcodes(m.data,{tryHarder:true,tryRotate:true,maxNumberOfSymbols:8,formats:ZX_FORMATS,returnErrors:true});
+        r.forEach(x=>{
+          const P=x.position;if(!P||!x.isValid||!x.text)return;
+          const pts=[P.topLeft,P.topRight,P.bottomRight,P.bottomLeft].map(p=>unrotate(p,m));
+          onDetected(x.text,x.format,pts);
+        });
+      }catch(e){}
+    }
+  }
+  tickTimer=setTimeout(barcodeTick,60);
+}
+function onDetected(text,fmt,pts){
+  const now=Date.now();
+  if(handled.get(text)>now-2000)return;       // same code visible in consecutive frames
+  if(mode==='serial'&&isEanLike(text)&&!/^(code_128|code_39|code_93|itf)$/i.test(fmt||''))return; // skip pure EAN in serial mode
+  handled.set(text,now);
+  onCode(text,fmt,pts);
+}
+async function startCam(){
+  if(!window.isSecureContext){$('status').textContent='מצלמה דורשת HTTPS.';return;}
+  try{
+    $('status').textContent='מפעיל מצלמה אחורית…';
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    video=document.createElement('video');video.setAttribute('playsinline','');video.muted=true;video.srcObject=stream;
+    const w=$('camwrap');w.innerHTML='';w.appendChild(video);
+    const ov=document.createElement('canvas');ov.id='ov';w.appendChild(ov);w.style.display='block';
+    await video.play();
+    if(hasBD){try{bd=new BarcodeDetector();}catch(e){bd=null;}}
+    initZx();running=true;
+    $('b-cam').textContent='כבה מצלמה';
+    $('status').textContent='סורק. כוון לברקוד.';
+    barcodeTick();drawOverlay();
+  }catch(e){
+    $('status').textContent='לא ניתן לפתוח מצלמה. אשר הרשאה. ('+(e.message||e)+')';
+  }
+}
+function stopCam(){
+  running=false;clearTimeout(tickTimer);
+  try{video.srcObject.getTracks().forEach(t=>t.stop());}catch(e){}
+  $('camwrap').style.display='none';boxes.clear();$('b-cam').textContent='הפעל מצלמה';
+}
+
+// ---- scan handling ----
+let myScanRows=LS.myScanRows||(LS.myScanRows=[]);  // {id,code,qty,kind,loc,ts,synced,voided,dup}
+function knownSerials(){
+  const s=new Set();
+  myScanRows.forEach(r=>{if(r.kind==='serial'&&!r.voided&&!r.dup)s.add(String(r.code));});
+  if(state&&state.stats&&state.stats.recent)state.stats.recent.forEach(r=>{if(r.kind==='serial'&&!r.voided)s.add(String(r.code));});
+  return s;
+}
+function onCode(text,fmt,pts){
+  if(!state||!state.activeSession){toast('אין ספירה פעילה, בקש מהמנהל לפתוח ספירה',true);return;}
+  if(qtyPending)return;
+  pts=pts||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
+  if(mode==='qty'){openQty(text,pts);return;}
+  if(knownSerials().has(String(text))){
+    setBox(text,pts,text,'red');flash('#e5252a');beep(false);
+    if(navigator.vibrate)navigator.vibrate([60,60,60]);
+    toast('כבר נסרק: '+text,true);
+    $('status').textContent='כפול: '+text;
+    return;
+  }
+  addScan({code:text,qty:1,kind:'serial'});
+  setBox(text,pts,text,'green');flash('#1fb43a');beep(true);
+  if(navigator.vibrate)navigator.vibrate(80);
+  const nm=catalogName(text);
+  $('status').textContent='נקלט: '+text+(nm?' · '+nm:' · לא מוכר');
+}
+function addScan({code,qty,kind}){
+  const row={id:newId(),ts:new Date().toISOString(),session:state.activeSession,location:loc,worker:worker,code:String(code),qty:qty,kind:kind,device:deviceId};
+  queue.push(row);
+  myScanRows.push({id:row.id,code:row.code,qty:qty,kind:kind,loc:loc,ts:row.ts,synced:false,voided:false,dup:false});
+  LS.queue=queue;LS.myScanRows=myScanRows.slice(-400);saveLS();
+  renderPend();renderMyRecent();
+  syncQueue();
+}
+// ---- qty box ----
+let qtyPending=null;
+function openQty(code,pts){
+  qtyPending={code:String(code),pts:pts};
+  $('qty-code').textContent=code;
+  const nm=catalogName(code);
+  $('qty-name').textContent=nm||' (לא מוכר)';
+  $('in-qty').value=1;
+  $('qty-box').classList.remove('hidden');
+  $('in-qty').focus();$('in-qty').select();
+  if(pts)setBox(code,pts,code,'yellow');
+}
+$('q-minus').onclick=()=>{$('in-qty').value=Math.max(1,(+ $('in-qty').value||1)-1);};
+$('q-plus').onclick=()=>{$('in-qty').value=(+$('in-qty').value||0)+1;};
+$('b-qty-cancel').onclick=()=>{$('qty-box').classList.add('hidden');qtyPending=null;};
+$('b-qty-ok').onclick=()=>{
+  if(!qtyPending)return;
+  const q=Math.max(1,parseInt($('in-qty').value,10)||1);
+  addScan({code:qtyPending.code,qty:q,kind:'qty'});
+  if(qtyPending.pts)setBox(qtyPending.code,qtyPending.pts,qtyPending.code,'green');
+  flash('#1fb43a');beep(true);if(navigator.vibrate)navigator.vibrate(80);
+  $('status').textContent='נקלט: '+qtyPending.code+' × '+q;
+  $('qty-box').classList.add('hidden');qtyPending=null;
+};
+// ---- my recent / undo ----
+function renderMyRecent(){
+  const rows=myScanRows.slice(-8).reverse();
+  $('my-total').textContent=myScanRows.filter(r=>!r.voided&&!r.dup).reduce((a,r)=>a+r.qty,0);
+  $('my-recent').innerHTML=rows.map(r=>{
+    const st=r.dup?'<span class="pill bad">כפול</span>':r.voided?'<span class="pill bad">בוטל</span>':r.synced?'<span class="pill ok">נסנכרן</span>':'<span class="pill pend">ממתין</span>';
+    return '<li><span class="mono">'+esc(r.code)+'</span>'+(r.qty>1?' × '+r.qty:'')+' '+st+(r.voided||r.dup?'':' <button class="mini sec" data-undo="'+r.id+'">בטל</button>')+'</li>';
+  }).join('');
+  document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>undoScan(b.getAttribute('data-undo')));
+}
+async function undoScan(id){
+  const r=myScanRows.find(x=>x.id===id);
+  if(!r||r.voided)return;
+  const qi=queue.findIndex(s=>s.id===id);
+  if(qi>=0){queue.splice(qi,1);LS.queue=queue;}
+  if(r.synced){
+    try{await apiPost({action:'void',scanId:id,id:newId(),ts:new Date().toISOString(),session:state.activeSession,location:r.loc,worker:worker,code:r.code,qty:r.qty,device:deviceId});}catch(e){toast('הביטול ישולח כשיהיה חיבור',true);
+      queue.push({id:'void-'+id,ts:new Date().toISOString(),session:state.activeSession,location:r.loc,worker:worker,code:r.code,qty:-r.qty,kind:'void',voidOf:id,device:deviceId});LS.queue=queue;}
+  }
+  r.voided=true;saveLS();renderPend();renderMyRecent();
+  toast('בוטל: '+r.code);
+}
+// ---- screens ----
+const SCREENS=['s-code','s-worker','s-scan','s-pin','s-mgr'];
+function showScreen(id){
+  SCREENS.forEach(s=>$(s).classList.toggle('hidden',s!==id));
+  if(id!=='s-scan')stopCam();
+  if(id==='s-worker')renderPickers();
+  if(id==='s-mgr')renderMgr();
+}
+function renderPickers(){
+  $('sess-name').textContent=sessionName();
+  const wc=$('worker-chips');
+  wc.innerHTML=(state?state.workers:[]).map(w=>'<button class="chip'+(w===worker?' on':'')+'" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('');
+  wc.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{worker=b.getAttribute('data-w');LS.worker=worker;saveLS();renderPickers();});
+  const lc=$('loc-chips');
+  const locs=state?state.locations:[];
+  lc.innerHTML=locs.map(l=>'<button class="chip'+(String(l.code)===loc?' on':'')+'" data-l="'+esc(l.code)+'">'+esc(l.name||l.code)+'</button>').join('');
+  lc.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{loc=b.getAttribute('data-l');LS.loc=loc;saveLS();renderPickers();});
+  $('b-start').disabled=!(worker&&loc);
+}
+function sessionName(){
+  if(!state)return '';
+  const s=state.sessions.find(x=>x.id===state.activeSession);
+  return s?('ספירה: '+s.name):(state.activeSession?'':'אין ספירה פעילה');
+}
+
+// ---- manager ----
+function renderMgr(){
+  if(!state)return;
+  $('mgr-sess').textContent=sessionName()||'אין ספירה פעילה';
+  $('sheet-link').href=state.url||'#';
+  const st=state.stats;
+  const locName=c=>{const l=state.locations.find(x=>String(x.code)===String(c));return l?(l.name||l.code):c;};
+  $('mgr-locs').innerHTML='<div class="card"><table><tr><th>מיקום</th><th>כמות</th><th>סריקות</th><th>סופרים</th><th>אחרונה</th></tr>'+
+    Object.entries(st.byLoc).map(([c,v])=>'<tr><td>'+esc(locName(c))+'</td><td>'+v.qty+'</td><td>'+v.scans+'</td><td>'+Object.keys(v.workers).length+'</td><td>'+esc((v.last||'').slice(11,16))+'</td></tr>').join('')+'</table></div>';
+  $('mgr-items').innerHTML='<div class="card"><table><tr><th>ברקוד</th><th>פריט</th><th>כמות</th><th>מיקומים</th></tr>'+
+    Object.entries(st.byItem).sort((a,b)=>b[1].qty-a[1].qty).slice(0,200).map(([c,v])=>'<tr><td class="mono">'+esc(c)+'</td><td>'+esc(catalogName(c)||'')+'</td><td>'+v.qty+'</td><td>'+Object.keys(v.locs).map(locName).join(', ')+'</td></tr>').join('')+'</table></div>';
+  $('mgr-unknown').innerHTML=st.unknown.length?'<div class="card"><table>'+st.unknown.map(c=>'<tr><td class="mono">'+esc(c)+'</td></tr>').join('')+'</table></div>':'<div class="sub">אין</div>';
+  $('mgr-workers').innerHTML='<div class="card"><table><tr><th>סופר</th><th>כמות</th><th>סריקות</th></tr>'+
+    Object.entries(st.byWorker).sort((a,b)=>b[1].qty-a[1].qty).map(([w,v])=>'<tr><td>'+esc(w)+'</td><td>'+v.qty+'</td><td>'+v.scans+'</td></tr>').join('')+'</table></div>';
+  $('mgr-recent').innerHTML='<ul class="recent">'+st.recent.slice(0,30).map(r=>'<li><span><b class="mono">'+esc(r.code)+'</b>'+(r.qty>1?' × '+r.qty:r.qty<0?' ('+r.qty+')':'')+'</span><span>'+esc(r.worker)+' · '+esc(locName(r.loc))+(r.voided?' <span class="pill bad">בוטל</span>':'')+'</span></li>').join('')+'</ul>';
+  $('mgr-sessions').innerHTML='<div class="card"><table><tr><th>ספירה</th><th>סטטוס</th><th></th></tr>'+
+    state.sessions.slice().reverse().map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+(s.id===state.activeSession?'פעילה':esc(s.status))+'</td><td>'+(s.id===state.activeSession?'':'<button class="mini sec" data-sess="'+s.id+'">הפעל</button>')+'</td></tr>').join('')+'</table></div>';
+  document.querySelectorAll('[data-sess]').forEach(b=>b.onclick=async()=>{
+    const r=await apiPost({action:'setSession',id:b.getAttribute('data-sess'),pin:pin});
+    if(r.ok){toast('הספירה הוחלפה');await refreshState();}else toast('שגיאה',true);
+  });
+}
+$('b-pin').onclick=async()=>{
+  pin=$('in-pin').value.trim();
+  try{
+    const r=await apiPost({action:'checkPin',pin:pin});
+    if(r.ok){sessionStorage.setItem('invpin',pin);showScreen('s-mgr');}
+    else{$('pin-err').textContent='קוד שגוי';pin='';}
+  }catch(e){$('pin-err').textContent='אין חיבור';}
+};
+$('b-pin-back').onclick=()=>showScreen('s-worker');
+$('b-manager').onclick=()=>{if(pin)showScreen('s-mgr');else showScreen('s-pin');};
+$('b-mgr-back').onclick=()=>showScreen('s-worker');
+$('b-refresh').onclick=()=>refreshState();
+$('b-catalog').onclick=async()=>{
+  const lines=$('in-catalog').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const items=lines.map(l=>{const p=l.split(',');return p.length>=3?{code:p[0].trim(),partNo:p[1].trim(),name:p.slice(2).join(',').trim()}:{code:p[0].trim(),name:(p[1]||'').trim()};}).filter(it=>it.code);
+  if(!items.length)return;
+  const r=await apiPost({action:'upsertCatalog',items:items,pin:pin});
+  if(r.ok){toast('יובאו '+items.length+' פריטים');$('in-catalog').value='';await refreshState();}else toast('שגיאה בייבוא',true);
+};
+$('b-newsession').onclick=async()=>{
+  const name=$('in-session').value.trim();if(!name)return;
+  const r=await apiPost({action:'newSession',name:name,pin:pin});
+  if(r.ok){toast('נפתחה ספירה: '+name);$('in-session').value='';await refreshState();}else toast('שגיאה',true);
+};
+$('b-closesession').onclick=async()=>{
+  if(!state||!state.activeSession)return;
+  if(!confirm('לסגור את הספירה הפעילה? אפשר להפעיל אותה שוב מהרשימה.'))return;
+  const r=await apiPost({action:'closeSession',id:state.activeSession,pin:pin});
+  if(r.ok){await apiPost({action:'setSession',id:'',pin:pin});toast('הספירה נסגרה');await refreshState();}else toast('שגיאה',true);
+};
+// ---- worker screen wiring ----
+$('b-addworker').onclick=async()=>{
+  const n=$('in-worker').value.trim();if(!n)return;
+  worker=n;LS.worker=n;saveLS();$('in-worker').value='';
+  try{await apiPost({action:'addWorker',name:n});}catch(e){}
+  renderPickers();
+};
+$('b-addloc').onclick=async()=>{
+  const n=$('in-loc').value.trim();if(!n)return;
+  loc=n;LS.loc=n;saveLS();$('in-loc').value='';
+  try{await apiPost({action:'addLocation',code:n,name:n});}catch(e){}
+  renderPickers();
+};
+$('b-start').onclick=()=>{
+  if(!(worker&&loc))return;
+  if(!state||!state.activeSession){toast('אין ספירה פעילה. בקש מהמנהל לפתוח ספירה (כניסת מנהל).',true);return;}
+  $('cur-worker').textContent=worker;$('cur-loc').textContent=loc;
+  renderPend();renderMyRecent();
+  showScreen('s-scan');
+};
+// ---- scan screen wiring ----
+$('b-cam').onclick=()=>{if(running)stopCam();else startCam();};
+$('b-chgloc').onclick=()=>showScreen('s-worker');
+$('b-end').onclick=()=>{stopCam();showScreen('s-worker');};
+$('b-manual').onclick=()=>{
+  const v=$('in-manual').value.trim();if(!v)return;$('in-manual').value='';
+  onCode(v,'manual',null);
+};
+$('in-manual').addEventListener('keydown',e=>{if(e.key==='Enter')$('b-manual').click();});
+$('mode-serial').onclick=()=>setMode('serial');
+$('mode-qty').onclick=()=>setMode('qty');
+function setMode(m){
+  mode=m;LS.mode=m;saveLS();
+  $('mode-serial').style.border=m==='serial'?'3px solid #111':'3px solid transparent';
+  $('mode-qty').style.border=m==='qty'?'3px solid #111':'3px solid transparent';
+  $('status').textContent=m==='serial'?'מצב סיריאל: כל סיריאל נספר פעם אחת':'מצב כמות: סרוק פריט ואשר כמות';
+}
+// ---- team code screen ----
+$('b-code').onclick=async()=>{
+  LS.k=$('in-code').value.trim();saveLS();
+  $('code-err').textContent='בודק…';
+  await refreshState();
+  if(state){location.hash='k='+LS.k;enter();}
+};
+// ---- state hook ----
+function onState(){
+  if(!$('s-mgr').classList.contains('hidden'))renderMgr();
+  if(!$('s-worker').classList.contains('hidden'))renderPickers();
+  // mark dups confirmed by server
+  if(state&&state.stats&&state.stats.recent){
+    // server dup results are applied during syncQueue via toast; recent view marks voided rows
+  }
+}
+function enter(){
+  if(!state){showScreen('s-code');return;}
+  setMode(mode);
+  showScreen('s-worker');
+}
+// ---- boot ----
+(async()=>{
+  renderPend();
+  if(!LS.k){showScreen('s-code');return;}
+  await refreshState();
+  if(state){enter();syncQueue();}
+})();
+</script>
+</body>
+</html>
