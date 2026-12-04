@@ -123,6 +123,7 @@ a{color:var(--pri)}
   <div class="legend"><span><i style="background:#1fb43a"></i>נקלט</span><span><i style="background:#f5c400"></i>ממתין לאישור כמות</span><span><i style="background:#e5252a"></i>כפול / שגיאה</span></div>
   <div id="qty-box" class="card hidden">
     <div class="sub">כמות עבור <b class="mono" id="qty-code"></b> <span id="qty-name"></span></div>
+    <div class="sub" id="qty-have" style="color:#3b4cca;font-weight:700"></div>
     <div class="row">
       <button class="mini sec" id="q-minus" style="font-size:26px;padding:6px 20px">−</button>
       <input type="number" id="in-qty" value="1" min="1" inputmode="numeric">
@@ -362,6 +363,7 @@ async function barcodeTick(){
 }
 function onDetected(text,fmt,pts){
   const now=Date.now();
+  if(qtyPending&&text!==qtyPending.code)return;   // other codes in view wait until the quantity is confirmed
   const seenAt=handled.get(text);handled.set(text,now);
   if(seenAt>now-3000)return;       // same code still in view: sliding window, no re-fire
   if(mode==='serial'&&isEanLike(text)&&!/^(code_128|code_39|code_93|itf)$/i.test(fmt||''))return; // skip pure EAN in serial mode
@@ -404,7 +406,8 @@ function onCode(text,fmt,pts){
   if(!state||!state.activeSession){toast('אין ספירה פעילה, בקש מהמנהל לפתוח ספירה',true);return;}
   if(qtyPending)return;
   pts=pts||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
-  if(mode==='qty'){openQty(text,pts);return;}
+  const is2D=/qr|matrix|aztec/i.test(fmt||'');   // 2D label = item/part code, counted by quantity (not one-per-serial)
+  if(mode==='qty'||is2D){openQty(text,pts);return;}
   if(knownSerials().has(String(text))){
     setBox(text,pts,text,'red');flash('#e5252a');beep(false);
     if(navigator.vibrate)navigator.vibrate([60,60,60]);
@@ -433,8 +436,10 @@ function openQty(code,pts){
   $('qty-code').textContent=code;
   const nm=catalogName(code);
   $('qty-name').textContent=nm||' (לא מוכר)';
+  try{const b=state&&state.stats&&state.stats.byItem[code];const here=b&&b.locs[loc]||0;const mine=queue.filter(q=>q.code===String(code)&&q.location===loc&&q.kind==='qty').reduce((x,q)=>x+q.qty,0);$('qty-have').textContent=(here+mine)>0?'כבר נספר כאן: '+(here+mine):'';}catch(e){$('qty-have').textContent='';}
   $('in-qty').value=1;
   $('qty-box').classList.remove('hidden');
+  $('status').textContent='זוהה פריט. הזן כמות ואשר.';try{$('qty-box').scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
   $('in-qty').focus();$('in-qty').select();
   if(pts)setBox(code,pts,code,'yellow');
 }
