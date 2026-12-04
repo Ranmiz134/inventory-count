@@ -71,6 +71,31 @@ ul.recent li{display:flex;justify-content:space-between;align-items:center;gap:8
 a{color:var(--pri)}
 .qtybtns{display:flex;gap:8px;margin-top:8px}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#14182b;color:#fff;padding:12px 20px;border-radius:14px;font-size:16px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 6px 18px #0004}
+.scard{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:8px;cursor:pointer}
+.scard.on{border-color:var(--pri);background:#eef0ff;box-shadow:0 3px 10px #3b4cca33}
+.scard .st{font-weight:800;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scard .ss{color:var(--mut);font-size:13px;margin-top:3px}
+.scard .sn{font-size:13px;margin-top:6px;background:#fff8e1;border-radius:8px;padding:6px 8px}
+.modal{position:fixed;inset:0;background:#0007;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.mbox{background:#fff;border-radius:22px;padding:20px;width:100%;max-width:380px;box-shadow:0 10px 40px #0005}
+.mbox .mt{font-size:20px;font-weight:800;line-height:1.35;margin-bottom:6px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;color:var(--pri2);padding:6px 0}
+#checklist table td.mono{font-size:12px;white-space:nowrap}
+.pill:empty{display:none}
+#new-sum{background:var(--pri);color:#fff;border-radius:16px;padding:14px;text-align:center;font-size:17px;list-style:none;box-shadow:0 3px 0 var(--pri2)}
+#new-det summary::-webkit-details-marker{display:none}
+#checklist tr.ok td{color:var(--ok);font-weight:700}
+.partdet{background:#f7f8fd;border-radius:12px;padding:6px 12px 12px;border:1px solid var(--line)}
+.partdet input{margin-top:8px}
+#part-img{width:100%;max-height:180px;object-fit:contain;border-radius:12px;margin-top:8px;background:#fff;border:1px solid var(--line)}
+.filebtn{display:block;text-align:center;background:#fff;border:2px dashed var(--pri);color:var(--pri);border-radius:14px;padding:12px;font-weight:700;margin-top:8px;cursor:pointer;flex:1}
+.over{color:var(--bad);font-weight:700}
+.under{color:var(--warn);font-weight:700}
+.good{color:var(--ok);font-weight:700}
+.mgrcard .btns{display:flex;gap:8px;margin-top:8px}
+.mgrcard .btns button{margin:0;padding:8px 10px;font-size:14px;flex:1}
+label.fl{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px;font-weight:600}
 .bar{height:8px;border-radius:8px;background:#e6e9f6;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--pri)}
 </style>
@@ -89,20 +114,26 @@ a{color:var(--pri)}
 
 <div id="s-worker" class="hidden">
   <div class="appbar"><h1>📦 ספירת מלאי</h1><span id="sess-name" class="pill"></span></div>
-  <div id="no-sess" class="warnbar hidden">אין ספירה פעילה כרגע. בקש מהמנהל לפתוח ספירה.</div>
+  <div id="no-sess" class="warnbar hidden">אין ספירה פתוחה כרגע. בקש מהמנהל לפתוח ספירה.</div>
   <h2><span class="n">1</span>מי סופר?</h2>
   <div class="chips" id="worker-chips"></div>
   <div class="sub" style="margin-top:10px">לא ברשימה? הקלד שם חדש:</div>
-  <div class="row" style="margin-top:10px">
+  <div class="row" style="margin-top:6px">
     <input id="in-worker" placeholder="השם שלך" autocomplete="off">
     <button class="mini sec" id="b-addworker">הוסף</button>
   </div>
-  <h2><span class="n">2</span>איפה סופרים?</h2>
-  <div class="chips" id="loc-chips"></div>
-  <div class="sub" style="margin-top:10px">מיקום אחר? הוסף:</div>
-  <div class="row" style="margin-top:10px">
-    <input id="in-loc" placeholder="למשל: חנות" autocomplete="off">
-    <button class="mini sec" id="b-addloc">הוסף</button>
+  <h2><span class="n">2</span>איזו ספירה? <span class="sub" style="margin:0">(כולם רואים את כל הספירות)</span></h2>
+  <div id="sess-cards"></div>
+  <div id="loc-step" class="hidden">
+    <h2><span class="n">3</span>איפה סופרים?</h2>
+    <div class="chips" id="loc-chips"></div>
+    <div id="loc-add">
+      <div class="sub" style="margin-top:10px">מיקום אחר? הוסף:</div>
+      <div class="row" style="margin-top:6px">
+        <input id="in-loc" placeholder="למשל: חנות" autocomplete="off">
+        <button class="mini sec" id="b-addloc">הוסף</button>
+      </div>
+    </div>
   </div>
   <div class="dock"><button id="b-start" disabled>התחל ספירה ←</button></div>
   <button class="sec" id="b-manager" style="margin-top:28px;font-size:15px;padding:12px">🔒 כניסת מנהל</button>
@@ -110,7 +141,7 @@ a{color:var(--pri)}
 
 <div id="s-scan" class="hidden">
   <div class="appbar">
-    <div style="display:flex;flex-direction:column;gap:2px"><b id="cur-worker" style="font-size:18px"></b><span style="font-size:13px;opacity:.9">📍 <span id="cur-loc"></span></span></div>
+    <div style="display:flex;flex-direction:column;gap:2px"><b id="cur-worker" style="font-size:18px"></b><span style="font-size:13px;opacity:.9">📍 <span id="cur-loc"></span></span><span style="font-size:12px;opacity:.85" id="cur-sess"></span></div>
     <div style="display:flex;gap:8px;align-items:center"><span id="pend"></span><button class="mini" id="b-chgloc" style="background:#ffffff2b;border:0">החלף</button></div>
   </div>
   <div class="seg">
@@ -124,14 +155,22 @@ a{color:var(--pri)}
   <div id="qty-box" class="card hidden">
     <div class="sub">כמות עבור <b class="mono" id="qty-code"></b> <span id="qty-name"></span></div>
     <div class="sub" id="qty-have" style="color:#3b4cca;font-weight:700"></div>
+    <input id="in-partname" class="hidden" placeholder="שם החלק (לא חובה)" autocomplete="off" style="margin-bottom:8px">
     <div class="row">
       <button class="mini sec" id="q-minus" style="font-size:26px;padding:6px 20px">−</button>
       <input type="number" id="in-qty" value="1" min="1" inputmode="numeric">
       <button class="mini sec" id="q-plus" style="font-size:26px;padding:6px 20px">+</button>
     </div>
+    <details id="part-det" class="partdet"><summary id="part-sum">פרטי החלק (לא חובה)</summary>
+      <input id="in-partloc" placeholder="מיקום החלק (למשל: C42-A)" autocomplete="off">
+      <img id="part-img" class="hidden" alt="">
+      <div class="row"><label class="filebtn">📷 הוסף / החלף תמונה<input type="file" id="in-photo" accept="image/*" hidden></label><button class="mini sec hidden" id="b-photo-del">הסר</button></div>
+      <button class="sec" id="b-part-save" style="margin-top:10px;padding:10px;font-size:15px">שמור פרטי חלק</button>
+    </details>
     <button id="b-qty-ok">✓ אשר כמות</button>
     <button class="sec" id="b-qty-cancel">ביטול</button>
   </div>
+  <div id="checklist" class="card hidden"></div>
   <div class="counter">
     <div><b id="my-total">0</b><span>הספירה שלי</span></div>
     <div><b id="loc-total">0</b><span>סה״כ במיקום (כולם)</span></div>
@@ -156,12 +195,28 @@ a{color:var(--pri)}
 
 <div id="s-mgr" class="hidden">
   <div class="appbar"><h1>📊 לוח בקרה</h1><button class="mini" id="b-mgr-back" style="background:#ffffff2b">יציאה</button></div>
-  <div class="sub" id="mgr-sess" style="font-weight:700;font-size:16px"></div>
-  <div class="tiles" id="mgr-tiles"></div>
   <div class="row" style="align-items:stretch">
     <button class="sec" id="b-refresh" style="margin:0;padding:10px;flex:1">🔄 רענן</button>
     <a id="sheet-link" target="_blank" rel="noopener" style="flex:1"><button class="sec" style="margin:0;padding:10px">📄 פתח גיליון</button></a>
   </div>
+  <h2>הספירות</h2>
+  <div id="mgr-sessions"></div>
+  <details id="new-det"><summary id="new-sum">➕ ספירה חדשה לצוות</summary>
+    <div class="card">
+      <label class="fl">שם הספירה</label><input id="ns-name" placeholder="למשל: ספירת דצמבר - מחסן" autocomplete="off">
+      <label class="fl">שם / קוד הצוות</label><input id="ns-team" placeholder="למשל: צוות 3 או A" autocomplete="off">
+      <label class="fl">מיקומים (לא סימנת = כל המיקומים)</label><div class="chips" id="ns-locs"></div>
+      <label class="fl">סוג חלקים (לא חובה, מתוך הקטלוג)</label><input id="ns-cat" list="cat-list" placeholder="למשל: Gimbal" autocomplete="off"><datalist id="cat-list"></datalist>
+      <label class="fl">רשימת פריטים לספירה (לא חובה). שורה לכל פריט: מק״ט/ברקוד, כמות צפויה (אפשר בלי כמות)</label>
+      <textarea id="ns-items" rows="4" style="direction:ltr" placeholder="99999-498-26,12&#10;99999-498-25"></textarea>
+      <label class="fl">הודעה לצוות (לא חובה)</label><input id="ns-note" placeholder="למשל: לספור רק מגירות C42" autocomplete="off">
+      <button id="b-newsession">צור ספירה</button>
+      <button class="sec hidden" id="b-ns-cancel">ביטול עריכה</button>
+    </div>
+  </details>
+  <div class="sub" id="mgr-sess" style="font-weight:800;font-size:17px;margin-top:22px"></div>
+  <div class="tiles" id="mgr-tiles"></div>
+  <button class="sec" id="b-csv">⬇️ ייצוא הספירה לקובץ (CSV)</button>
   <h2>התקדמות לפי מיקום</h2>
   <div id="mgr-locs"></div>
   <h2>סכומים לפי פריט</h2>
@@ -173,17 +228,12 @@ a{color:var(--pri)}
   <h2>סריקות אחרונות</h2>
   <div id="mgr-recent"></div>
   <h2>קטלוג פריטים</h2>
-  <div class="sub">שורה לכל פריט: ברקוד,שם פריט (אפשר גם ברקוד,מק״ט,שם)</div>
-  <textarea id="in-catalog" rows="4" style="direction:ltr" placeholder="7290001234,מטען 65W"></textarea>
+  <div class="sub">שורה לכל פריט: ברקוד, שם, סוג (לא חובה), מיקום החלק (לא חובה). אם השם מתחיל במיקום (C42-A שם החלק), הוא יזוהה כמיקום.</div>
+  <textarea id="in-catalog" rows="4" style="direction:ltr" placeholder="99999-498-26,C42-A Gimbal Side Cover (Left),Gimbal,C42-A"></textarea>
   <button class="sec" id="b-catalog">ייבוא קטלוג</button>
-  <h2>ספירות</h2>
-  <div id="mgr-sessions"></div>
-  <div class="row">
-    <input id="in-session" placeholder="שם ספירה חדשה (למשל: ספירת דצמבר)">
-    <button class="mini" id="b-newsession">פתח ספירה</button>
-  </div>
-  <button class="sec" id="b-closesession">סגור את הספירה הפעילה</button>
 </div>
+
+<div id="modal" class="modal hidden"><div class="mbox"><div class="mt" id="m-title"></div><div class="sub" id="m-sub"></div><button id="m-yes">כן, התחל</button><button class="sec" id="m-no">לא</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
 <script>
@@ -205,18 +255,33 @@ const deviceId=LS.deviceId||(LS.deviceId='d'+Math.random().toString(36).slice(2,
 const queue=LS.queue||(LS.queue=[]);
 const myIds=LS.myIds||(LS.myIds=[]);   // scan ids created on this device
 let state=null;      // server state
-let worker=LS.worker||'', loc=LS.loc||'';
+let worker=LS.worker||'', loc=LS.loc||'', sess=LS.sess||'', msess=LS.msess||'';
 let mode=LS.mode||'serial';
 let pin=sessionStorage.getItem('invpin')||'';
 
 async function apiGet(){
-  const r=await fetch(API+'?k='+encodeURIComponent(LS.k)+'&_='+Date.now());
+  const vs=viewSess();
+  const r=await fetch(API+'?k='+encodeURIComponent(LS.k)+(vs?'&s='+encodeURIComponent(vs):'')+'&_='+Date.now());
   return r.json();
 }
 async function apiPost(body){
   body.k=LS.k;
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
   return r.json();
+}
+function viewSess(){return (typeof $==='function'&&$('s-mgr')&&!$('s-mgr').classList.contains('hidden'))?(msess||sess):sess;}
+const sessById=id=>state&&state.sessions.find(x=>String(x.id)===String(id));
+function curSession(){const x=sessById(sess);return x&&x.status==='open'?x:null;}
+function openSessions(){return state?state.sessions.filter(x=>x.status==='open').slice().reverse():[];}
+function sessLocs(x){return String((x&&x.locs)||'').split('|').filter(Boolean);}
+function sessLabel(x){return x?x.name+(x.team?' · צוות '+x.team:''):'';}
+function locName(c){const l=state&&state.locations.find(x=>String(x.code)===String(c));return l?(l.name||l.code):c;}
+function scopeText(x){const l=sessLocs(x);return (l.length?'מיקומים: '+l.map(locName).join(', '):'כל המיקומים')+(x.category?' · סוג: '+esc(x.category):'');}
+function parseItems(x){
+  const out=new Map();
+  String(x.items||'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const p=l.split(',');const c=p[0].trim();if(c)out.set(c,{code:c,exp:(p[1]!==undefined&&p[1].trim()!==''&&!isNaN(+p[1]))?+p[1]:null});});
+  if(x.category&&state)state.catalog.forEach(c=>{if(String(c.category)===String(x.category)&&!out.has(String(c.code)))out.set(String(c.code),{code:String(c.code),exp:null});});
+  return [...out.values()];
 }
 function newId(){return deviceId+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
 
@@ -398,12 +463,12 @@ function stopCam(){
 let myScanRows=LS.myScanRows||(LS.myScanRows=[]);  // {id,code,qty,kind,loc,ts,synced,voided,dup}
 function knownSerials(){
   const s=new Set();
-  myScanRows.forEach(r=>{if(r.kind==='serial'&&!r.voided&&!r.dup)s.add(String(r.code));});
+  myScanRows.forEach(r=>{if(r.s===sess&&r.kind==='serial'&&!r.voided&&!r.dup)s.add(String(r.code));});
   if(state&&state.stats&&state.stats.recent)state.stats.recent.forEach(r=>{if(r.kind==='serial'&&!r.voided)s.add(String(r.code));});
   return s;
 }
 function onCode(text,fmt,pts){
-  if(!state||!state.activeSession){toast('אין ספירה פעילה, בקש מהמנהל לפתוח ספירה',true);return;}
+  if(!state||!curSession()){toast('הספירה נסגרה או לא נבחרה. חזור ובחר ספירה',true);return;}
   if(qtyPending)return;
   pts=pts||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}];
   const is2D=/qr|matrix|aztec/i.test(fmt||'');   // 2D label = item/part code, counted by quantity (not one-per-serial)
@@ -422,9 +487,9 @@ function onCode(text,fmt,pts){
   $('status').textContent='נקלט: '+text+(nm?' · '+nm:' · לא מוכר');
 }
 function addScan({code,qty,kind}){
-  const row={id:newId(),ts:new Date().toISOString(),session:state.activeSession,location:loc,worker:worker,code:String(code),qty:qty,kind:kind,device:deviceId};
+  const row={id:newId(),ts:new Date().toISOString(),session:sess,location:loc,worker:worker,code:String(code),qty:qty,kind:kind,device:deviceId};
   queue.push(row);
-  myScanRows.push({id:row.id,code:row.code,qty:qty,kind:kind,loc:loc,ts:row.ts,synced:false,voided:false,dup:false});
+  myScanRows.push({id:row.id,s:sess,code:row.code,qty:qty,kind:kind,loc:loc,ts:row.ts,synced:false,voided:false,dup:false});
   LS.queue=queue;LS.myScanRows=myScanRows.slice(-400);saveLS();
   renderPend();renderMyRecent();
   syncQueue();
@@ -436,6 +501,7 @@ function openQty(code,pts){
   $('qty-code').textContent=code;
   const nm=catalogName(code);
   $('qty-name').textContent=nm||' (לא מוכר)';
+  loadPartUI(code);
   try{const b=state&&state.stats&&state.stats.byItem[code];const here=b&&b.locs[loc]||0;const mine=queue.filter(q=>q.code===String(code)&&q.location===loc&&q.kind==='qty').reduce((x,q)=>x+q.qty,0);$('qty-have').textContent=(here+mine)>0?'כבר נספר כאן: '+(here+mine):'';}catch(e){$('qty-have').textContent='';}
   $('in-qty').value=1;
   $('qty-box').classList.remove('hidden');
@@ -449,22 +515,120 @@ $('b-qty-cancel').onclick=()=>{$('qty-box').classList.add('hidden');qtyPending=n
 $('b-qty-ok').onclick=()=>{
   if(!qtyPending)return;
   const q=Math.max(1,parseInt($('in-qty').value,10)||1);
+  const pcode=qtyPending.code;
+  if(partDirty())savePart(pcode);
   addScan({code:qtyPending.code,qty:q,kind:'qty'});
   if(qtyPending.pts)setBox(qtyPending.code,qtyPending.pts,qtyPending.code,'green');
   flash('#1fb43a');beep(true);if(navigator.vibrate)navigator.vibrate(80);
-  $('status').textContent='נקלט: '+qtyPending.code+' × '+q;
+  $('status').textContent='נקלט: '+(catalogName(pcode)||pcode)+' × '+q+progressText(pcode,q);
+  { const x=curSession(); if(x){const its=parseItems(x); if(its.length&&!its.some(i=>i.code===pcode))toast('הפריט לא ברשימת הספירה (נספר בכל זאת)',true);} }
   $('qty-box').classList.add('hidden');qtyPending=null;
 };
+
+// ---- part details (location + photo, optional) ----
+const photoCache={};
+let pendingPhoto;          // undefined = unchanged, '' = remove, 'data:..' = new
+let partBase={loc:'',name:''};
+function partInfo(code){return state&&state.catalog.find(c=>String(c.code)===String(code));}
+function suggestLoc(code){
+  const c=partInfo(code);if(c&&c.location)return String(c.location);
+  const m=String(c&&c.name||'').match(/^([A-Za-z]{1,4}\d+(?:-[A-Za-z0-9]+)*)\s+/);
+  return m?m[1]:'';
+}
+function progressText(code,q){
+  const x=curSession();if(!x)return '';
+  const it=parseItems(x).find(i=>i.code===String(code));if(!it||it.exp==null)return '';
+  const got=(((state.stats&&state.stats.byItem[code])||{}).qty||0)+q+queue.filter(z=>String(z.session)===String(x.id)&&z.code===String(code)&&z.kind!=='void').reduce((a,z)=>a+z.qty,0)-q;
+  return ' · '+got+'/'+it.exp;
+}
+function partSummary(code){
+  const c=partInfo(code);const l=$('in-partloc').value.trim();
+  $('part-sum').textContent='פרטי החלק (לא חובה)'+(l?' · 📍 '+l:'')+((c&&c.hasPhoto)||pendingPhoto?' · 📷':'');
+}
+async function loadPartUI(code){
+  pendingPhoto=undefined;
+  const c=partInfo(code);
+  const sl=suggestLoc(code);
+  partBase={loc:(c&&c.location)?String(c.location):'',name:c&&c.name?String(c.name):''};
+  $('in-partloc').value=sl;
+  $('in-partname').value='';$('in-partname').classList.toggle('hidden',!!partBase.name);
+  $('part-img').classList.add('hidden');$('b-photo-del').classList.add('hidden');
+  $('part-det').open=false;
+  partSummary(code);
+  if(c&&c.hasPhoto){
+    try{
+      if(photoCache[code]===undefined){const r=await fetch(API+'?k='+encodeURIComponent(LS.k)+'&action=photo&code='+encodeURIComponent(code)+'&_='+Date.now());const j=await r.json();photoCache[code]=j.photo||'';}
+      if(qtyPending&&qtyPending.code===String(code)&&photoCache[code]&&pendingPhoto===undefined){$('part-img').src=photoCache[code];$('part-img').classList.remove('hidden');$('b-photo-del').classList.remove('hidden');}
+    }catch(e){}
+  }
+}
+function partDirty(){
+  if(!qtyPending)return false;
+  return $('in-partloc').value.trim()!==partBase.loc||pendingPhoto!==undefined||(!partBase.name&&$('in-partname').value.trim()!=='');
+}
+async function savePart(code){
+  const body={action:'setPart',code:String(code),location:$('in-partloc').value.trim()};
+  const nm=$('in-partname').value.trim();if(!partBase.name&&nm)body.name=nm;
+  if(pendingPhoto!==undefined)body.photo=pendingPhoto;
+  const c=partInfo(code)||(state.catalog.push({code:String(code),name:'',location:'',hasPhoto:false}),state.catalog[state.catalog.length-1]);
+  c.location=body.location;if(body.name&&!c.name)c.name=body.name;
+  if(body.photo!==undefined){c.hasPhoto=!!body.photo;photoCache[code]=body.photo;}
+  pendingPhoto=undefined;partBase={loc:body.location,name:c.name||''};
+  try{const r=await apiPost(body);if(r&&r.ok)toast('פרטי החלק נשמרו');else toast('שמירת פרטי החלק נכשלה',true);}catch(e){toast('אין חיבור, פרטי החלק לא נשמרו',true);}
+}
+function resizePhoto(file){
+  return new Promise((res,rej)=>{
+    const img=new Image();const u=URL.createObjectURL(file);
+    img.onload=()=>{
+      for(const max of [480,380,300,240]){
+        const sc=Math.min(1,max/Math.max(img.width,img.height));
+        const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        for(const q of [0.7,0.55,0.4]){const d=c.toDataURL('image/jpeg',q);if(d.length<46000){URL.revokeObjectURL(u);return res(d);}}
+      }
+      URL.revokeObjectURL(u);rej(new Error('big'));
+    };
+    img.onerror=()=>rej(new Error('img'));img.src=u;
+  });
+}
+$('in-photo').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!qtyPending)return;
+  try{pendingPhoto=await resizePhoto(f);$('part-img').src=pendingPhoto;$('part-img').classList.remove('hidden');$('b-photo-del').classList.remove('hidden');partSummary(qtyPending.code);}
+  catch(err){toast('לא הצלחתי לעבד את התמונה',true);}
+};
+$('b-photo-del').onclick=()=>{pendingPhoto='';$('part-img').classList.add('hidden');$('b-photo-del').classList.add('hidden');if(qtyPending)partSummary(qtyPending.code);};
+$('in-partloc').oninput=()=>{if(qtyPending)partSummary(qtyPending.code);};
+$('b-part-save').onclick=()=>{if(qtyPending){if(partDirty())savePart(qtyPending.code);else toast('אין שינוי לשמור');}};
+function renderChecklist(){
+  const x=curSession(),box=$('checklist');
+  if(!x||!state){box.classList.add('hidden');return;}
+  const items=parseItems(x);
+  if(!items.length){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  const by=(state.stats&&state.stats.byItem)||{};
+  const pend={};queue.filter(q=>String(q.session)===String(x.id)&&q.kind!=='void').forEach(q=>{pend[q.code]=(pend[q.code]||0)+q.qty;});
+  let done=0,withExp=0;
+  const rows=items.map(it=>{
+    const got=((by[it.code]||{}).qty||0)+(pend[it.code]||0);
+    if(it.exp!=null)withExp++;
+    const ok=it.exp!=null&&got>=it.exp;if(ok)done++;
+    return '<tr class="'+(ok?'ok':'')+'"><td class="mono">'+esc(it.code)+'</td><td>'+esc(catalogName(it.code))+'</td><td>'+got+(it.exp!=null?' / '+it.exp:'')+(ok?' ✓':'')+'</td></tr>';
+  }).join('');
+  box.innerHTML='<details><summary>רשימת הספירה ('+items.length+' פריטים'+(withExp?', '+done+' הושלמו':'')+')</summary><table>'+rows+'</table></details>';
+}
+
 // ---- my recent / undo ----
 function renderMyRecent(){
-  const rows=myScanRows.slice(-8).reverse();
-  $('my-total').textContent=myScanRows.filter(r=>!r.voided&&!r.dup).reduce((a,r)=>a+r.qty,0);
+  const mine=myScanRows.filter(r=>r.s===sess);
+  const rows=mine.slice(-8).reverse();
+  $('my-total').textContent=mine.filter(r=>!r.voided&&!r.dup).reduce((a,r)=>a+r.qty,0);
   $('my-empty').classList.toggle('hidden',rows.length>0);
   try{const b=state&&state.stats&&state.stats.byLoc[loc];$('loc-total').textContent=b?b.qty:0;}catch(e){}
   $('my-recent').innerHTML=rows.map(r=>{
     const st=r.dup?'<span class="pill bad">כפול</span>':r.voided?'<span class="pill bad">בוטל</span>':r.synced?'<span class="pill ok">נסנכרן</span>':'<span class="pill pend">ממתין</span>';
     return '<li><span class="mono">'+esc(r.code)+'</span>'+(r.qty>1?' × '+r.qty:'')+' '+st+(r.voided||r.dup?'':' <button class="mini sec" data-undo="'+r.id+'">בטל</button>')+'</li>';
   }).join('');
+  renderChecklist();
   document.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>undoScan(b.getAttribute('data-undo')));
 }
 async function undoScan(id){
@@ -473,8 +637,8 @@ async function undoScan(id){
   const qi=queue.findIndex(s=>s.id===id);
   if(qi>=0){queue.splice(qi,1);LS.queue=queue;}
   if(r.synced){
-    try{await apiPost({action:'void',scanId:id,id:newId(),ts:new Date().toISOString(),session:state.activeSession,location:r.loc,worker:worker,code:r.code,qty:r.qty,device:deviceId});}catch(e){toast('הביטול ישולח כשיהיה חיבור',true);
-      queue.push({id:'void-'+id,ts:new Date().toISOString(),session:state.activeSession,location:r.loc,worker:worker,code:r.code,qty:-r.qty,kind:'void',voidOf:id,device:deviceId});LS.queue=queue;}
+    try{await apiPost({action:'void',scanId:id,id:newId(),ts:new Date().toISOString(),session:sess,location:r.loc,worker:worker,code:r.code,qty:r.qty,device:deviceId});}catch(e){toast('הביטול ישולח כשיהיה חיבור',true);
+      queue.push({id:'void-'+id,ts:new Date().toISOString(),session:sess,location:r.loc,worker:worker,code:r.code,qty:-r.qty,kind:'void',voidOf:id,device:deviceId});LS.queue=queue;}
   }
   r.voided=true;saveLS();renderPend();renderMyRecent();
   toast('בוטל: '+r.code);
@@ -491,50 +655,117 @@ function showScreen(id){
   if(id!=='s-scan')stopCam();else keepAwake();
   window.scrollTo(0,0);
   if(id==='s-worker')renderPickers();
-  if(id==='s-mgr')renderMgr();
+  if(id==='s-mgr'){renderMgr();refreshState(true);}
+  if(id==='s-worker'&&state)refreshState(true);
 }
 function renderPickers(){
-  $('sess-name').textContent=sessionName();
-  $('no-sess').classList.toggle('hidden',!!(state&&state.activeSession));
+  const open=openSessions();
+  const cs=curSession();
+  $('sess-name').textContent=cs?cs.name:'';
+  $('no-sess').classList.toggle('hidden',open.length>0);
   const wc=$('worker-chips');
   wc.innerHTML=(state?state.workers:[]).map(w=>'<button class="chip'+(w===worker?' on':'')+'" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('');
   wc.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{worker=b.getAttribute('data-w');LS.worker=worker;saveLS();renderPickers();});
-  const lc=$('loc-chips');
-  const locs=state?state.locations:[];
-  lc.innerHTML=locs.map(l=>'<button class="chip'+(String(l.code)===loc?' on':'')+'" data-l="'+esc(l.code)+'">'+esc(l.name||l.code)+'</button>').join('');
-  lc.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{loc=b.getAttribute('data-l');LS.loc=loc;saveLS();renderPickers();});
-  $('b-start').disabled=!(worker&&loc);
+  $('sess-cards').innerHTML=open.length?open.map(x=>{
+    const on=String(x.id)===String(sess);
+    return '<div class="scard'+(on?' on':'')+'" data-s="'+esc(x.id)+'"><div class="st"><span>'+esc(x.name)+'</span>'+(on?'<span class="pill ok">✓ נבחרה</span>':'<span class="pill">'+(x.team?'צוות '+esc(x.team):'פתוחה')+'</span>')+'</div>'+
+      '<div class="ss">'+(x.team?'צוות '+esc(x.team)+' · ':'')+scopeText(x)+'</div><div class="ss">נספרו '+x.sum.qty+' · '+x.sum.workers+' סופרים</div>'+(x.note?'<div class="sn">'+esc(x.note)+'</div>':'')+'</div>';
+  }).join(''):'<div class="empty">אין ספירות פתוחות.</div>';
+  $('sess-cards').querySelectorAll('[data-s]').forEach(d=>d.onclick=()=>{if(d.getAttribute('data-s')!==String(sess))askStart(d.getAttribute('data-s'));});
+  $('loc-step').classList.toggle('hidden',!cs);
+  if(cs){
+    const sl=sessLocs(cs);
+    const locs=(state?state.locations:[]).filter(l=>!sl.length||sl.includes(String(l.code)));
+    if(loc&&!locs.some(l=>String(l.code)===loc)){loc='';LS.loc='';}
+    if(!loc&&locs.length===1){loc=String(locs[0].code);LS.loc=loc;}
+    $('loc-chips').innerHTML=locs.map(l=>'<button class="chip'+(String(l.code)===loc?' on':'')+'" data-l="'+esc(l.code)+'">'+esc(l.name||l.code)+'</button>').join('');
+    $('loc-chips').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{loc=b.getAttribute('data-l');LS.loc=loc;saveLS();renderPickers();});
+    $('loc-add').classList.toggle('hidden',sl.length>0);
+  }
+  $('b-start').disabled=!(worker&&cs&&loc);
 }
-function sessionName(){
-  if(!state)return '';
-  const s=state.sessions.find(x=>x.id===state.activeSession);
-  return s?('ספירה: '+s.name):(state.activeSession?'':'אין ספירה פעילה');
+function askStart(id){
+  const x=sessById(id);if(!x)return;
+  $('m-title').textContent='האם אתה רוצה להתחיל את הספירה של '+(x.team?'צוות '+x.team:x.name)+'\u200f?';
+  $('m-sub').textContent='ספירה: '+x.name+' · '+scopeText(x).replace(/&amp;/g,'&');
+  $('modal').classList.remove('hidden');
+  $('m-yes').onclick=async()=>{
+    $('modal').classList.add('hidden');
+    sess=String(x.id);LS.sess=sess;saveLS();
+    renderPickers();
+    refreshState(true);
+    setTimeout(()=>{try{$('loc-step').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},100);
+  };
+  $('m-no').onclick=()=>$('modal').classList.add('hidden');
 }
+function sessionName(){const x=curSession();return x?x.name:'';}
 
 // ---- manager ----
+let editingId='';
+function nsLocsRender(sel){
+  const set=new Set(sel||[]);
+  $('ns-locs').innerHTML=(state?state.locations:[]).map(l=>'<button type="button" class="chip'+(set.has(String(l.code))?' on':'')+'" data-nl="'+esc(l.code)+'">'+esc(l.name||l.code)+'</button>').join('');
+  $('ns-locs').querySelectorAll('[data-nl]').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+}
 function renderMgr(){
   if(!state)return;
-  $('mgr-sess').textContent=sessionName()||'אין ספירה פעילה';
+  const all=state.sessions.slice().reverse();
+  if(!msess||!sessById(msess))msess=(curSession()?sess:(all.find(x=>x.status==='open')||all[0]||{}).id||'')+'';
+  const ms=sessById(msess);
   $('sheet-link').href=state.url||'#';
+  $('cat-list').innerHTML=[...new Set(state.catalog.map(c=>c.category).filter(Boolean))].map(c=>'<option value="'+esc(c)+'">').join('');
+  if(!editingId)nsLocsRender([]);
+  $('mgr-sessions').innerHTML=all.length?all.map(x=>{
+    const open=x.status==='open',on=String(x.id)===String(msess);
+    return '<div class="scard mgrcard'+(on?' on':'')+'" data-v="'+esc(x.id)+'"><div class="st"><span>'+esc(x.name)+'</span><span class="pill '+(open?'ok':'')+'">'+(open?'פתוחה':'סגורה')+'</span></div>'+
+      '<div class="ss">'+(x.team?'צוות '+esc(x.team)+' · ':'')+scopeText(x)+'</div><div class="ss">נספרו '+x.sum.qty+' · '+x.sum.scans+' סריקות · '+x.sum.workers+' סופרים</div>'+
+      '<div class="btns"><button class="sec" data-ed="'+esc(x.id)+'">ערוך</button><button class="sec" data-tg="'+esc(x.id)+'">'+(open?'סגור ספירה':'פתח מחדש')+'</button></div></div>';
+  }).join(''):'<div class="empty">עוד אין ספירות. צור ספירה חדשה למטה.</div>';
+  $('mgr-sessions').querySelectorAll('[data-v]').forEach(d=>d.onclick=e=>{if(e.target.closest('button'))return;msess=d.getAttribute('data-v');LS.msess=msess;saveLS();refreshState(true);});
+  $('mgr-sessions').querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{
+    const x=sessById(b.getAttribute('data-tg'));if(!x)return;
+    if(x.status==='open'&&!confirm('לסגור את הספירה "'+x.name+'"? אפשר לפתוח אותה שוב.'))return;
+    const r=await apiPost({action:x.status==='open'?'closeSession':'openSession',id:x.id,pin:pin});
+    if(r.ok){toast(x.status==='open'?'הספירה נסגרה':'הספירה נפתחה');await refreshState();}else toast('שגיאה',true);
+  });
+  $('mgr-sessions').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{
+    const x=sessById(b.getAttribute('data-ed'));if(!x)return;
+    editingId=String(x.id);
+    $('ns-name').value=x.name||'';$('ns-team').value=x.team||'';$('ns-cat').value=x.category||'';$('ns-items').value=x.items||'';$('ns-note').value=x.note||'';
+    nsLocsRender(sessLocs(x));
+    $('b-newsession').textContent='שמור שינויים';$('b-ns-cancel').classList.remove('hidden');$('new-sum').textContent='✏️ עריכת ספירה';
+    $('new-det').open=true;$('new-det').scrollIntoView({behavior:'smooth'});
+  });
+  if(!ms){$('mgr-sess').textContent='';$('mgr-tiles').innerHTML='';['mgr-locs','mgr-items','mgr-unknown','mgr-workers','mgr-recent'].forEach(i=>$(i).innerHTML='');return;}
+  $('mgr-sess').textContent='נתוני הספירה: '+sessLabel(ms);
   const st=state.stats;
-  const locName=c=>{const l=state.locations.find(x=>String(x.code)===String(c));return l?(l.name||l.code):c;};
   const tq=Object.values(st.byLoc).reduce((a,v)=>a+v.qty,0),ts=Object.values(st.byLoc).reduce((a,v)=>a+v.scans,0);
   $('mgr-tiles').innerHTML='<div class="tile"><b>'+tq+'</b><span>סה״כ יחידות</span></div><div class="tile"><b>'+ts+'</b><span>סריקות</span></div><div class="tile"><b>'+Object.keys(st.byWorker).length+'</b><span>סופרים</span></div><div class="tile"><b>'+Object.keys(st.byItem).length+'</b><span>פריטים שונים</span></div>';
   $('mgr-locs').innerHTML='<div class="card"><table><tr><th>מיקום</th><th>כמות</th><th>סריקות</th><th>סופרים</th><th>אחרונה</th></tr>'+
-    Object.entries(st.byLoc).map(([c,v])=>'<tr><td>'+esc(locName(c))+'</td><td>'+v.qty+'</td><td>'+v.scans+'</td><td>'+Object.keys(v.workers).length+'</td><td>'+esc((v.last||'').slice(11,16))+'</td></tr>').join('')+'</table></div>';
-  $('mgr-items').innerHTML='<div class="card"><table><tr><th>ברקוד</th><th>פריט</th><th>כמות</th><th>מיקומים</th></tr>'+
-    Object.entries(st.byItem).sort((a,b)=>b[1].qty-a[1].qty).slice(0,200).map(([c,v])=>'<tr><td class="mono">'+esc(c)+'</td><td>'+esc(catalogName(c)||'')+'</td><td>'+v.qty+'</td><td>'+Object.keys(v.locs).map(locName).join(', ')+'</td></tr>').join('')+'</table></div>';
+    (Object.entries(st.byLoc).map(([c,v])=>'<tr><td>'+esc(locName(c))+'</td><td>'+v.qty+'</td><td>'+v.scans+'</td><td>'+Object.keys(v.workers).length+'</td><td>'+esc((v.last||'').slice(11,16))+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">אין עדיין סריקות</td></tr>')+'</table></div>';
+  const exp=new Map(parseItems(ms).map(i=>[i.code,i.exp]));
+  const codes=[...new Set([...exp.keys(),...Object.keys(st.byItem)])];
+  const rows=codes.map(c=>({c,q:(st.byItem[c]||{}).qty||0,e:exp.has(c)?exp.get(c):null,locs:Object.keys((st.byItem[c]||{}).locs||{})})).sort((a,b)=>b.q-a.q);
+  const hasExp=rows.some(r=>r.e!=null);
+  $('mgr-items').innerHTML='<div class="card"><table><tr><th>ברקוד</th><th>פריט</th><th>מיקום חלק</th><th>נספר</th>'+(hasExp?'<th>צפוי</th><th>הפרש</th>':'')+'</tr>'+
+    rows.slice(0,300).map(r=>{const p=partInfo(r.c)||{};const d=r.e!=null?r.q-r.e:null;
+      return '<tr><td class="mono">'+esc(r.c)+'</td><td>'+esc(p.name||'')+(p.hasPhoto?' 📷':'')+'</td><td>'+esc(p.location||'')+'</td><td><b>'+r.q+'</b></td>'+(hasExp?'<td>'+(r.e==null?'':r.e)+'</td><td class="'+(d==null?'':d===0?'good':d>0?'over':'under')+'">'+(d==null?'':(d>0?'+'+d:d))+'</td>':'')+'</tr>';}).join('')+'</table></div>';
   $('mgr-unknown').innerHTML=st.unknown.length?'<div class="card"><table>'+st.unknown.map(c=>'<tr><td class="mono">'+esc(c)+'</td></tr>').join('')+'</table></div>':'<div class="sub">אין</div>';
   $('mgr-workers').innerHTML='<div class="card"><table><tr><th>סופר</th><th>כמות</th><th>סריקות</th></tr>'+
     Object.entries(st.byWorker).sort((a,b)=>b[1].qty-a[1].qty).map(([w,v])=>'<tr><td>'+esc(w)+'</td><td>'+v.qty+'</td><td>'+v.scans+'</td></tr>').join('')+'</table></div>';
   $('mgr-recent').innerHTML='<ul class="recent">'+st.recent.slice(0,30).map(r=>'<li><span><b class="mono">'+esc(r.code)+'</b>'+(r.qty>1?' × '+r.qty:r.qty<0?' ('+r.qty+')':'')+'</span><span>'+esc(r.worker)+' · '+esc(locName(r.loc))+(r.voided?' <span class="pill bad">בוטל</span>':'')+'</span></li>').join('')+'</ul>';
-  $('mgr-sessions').innerHTML='<div class="card"><table><tr><th>ספירה</th><th>סטטוס</th><th></th></tr>'+
-    state.sessions.slice().reverse().map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+(s.id===state.activeSession?'פעילה':esc(s.status))+'</td><td>'+(s.id===state.activeSession?'':'<button class="mini sec" data-sess="'+s.id+'">הפעל</button>')+'</td></tr>').join('')+'</table></div>';
-  document.querySelectorAll('[data-sess]').forEach(b=>b.onclick=async()=>{
-    const r=await apiPost({action:'setSession',id:b.getAttribute('data-sess'),pin:pin});
-    if(r.ok){toast('הספירה הוחלפה');await refreshState();}else toast('שגיאה',true);
-  });
 }
+function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+$('b-csv').onclick=()=>{
+  const ms=sessById(msess);if(!ms||!state)return;
+  const st=state.stats,exp=new Map(parseItems(ms).map(i=>[i.code,i.exp]));
+  const codes=[...new Set([...exp.keys(),...Object.keys(st.byItem)])];
+  const lines=[['ספירה','צוות','ברקוד','שם פריט','סוג','מיקום חלק','נספר','צפוי','הפרש','פירוט לפי מיקום']];
+  codes.forEach(c=>{const p=partInfo(c)||{},b=st.byItem[c]||{qty:0,locs:{}},e=exp.has(c)?exp.get(c):null;
+    lines.push([ms.name,ms.team,c,p.name,p.category,p.location,b.qty,e==null?'':e,e==null?'':b.qty-e,Object.entries(b.locs).map(([l,q])=>locName(l)+': '+q).join(' | ')]);});
+  const blob=new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='count-'+ms.name.replace(/[^\w\u0590-\u05FF]+/g,'_')+'.csv';document.body.appendChild(a);a.click();a.remove();
+};
 $('b-pin').onclick=async()=>{
   pin=$('in-pin').value.trim();
   try{
@@ -549,21 +780,26 @@ $('b-mgr-back').onclick=()=>showScreen('s-worker');
 $('b-refresh').onclick=()=>refreshState();
 $('b-catalog').onclick=async()=>{
   const lines=$('in-catalog').value.split('\n').map(l=>l.trim()).filter(Boolean);
-  const items=lines.map(l=>{const p=l.split(',');return p.length>=3?{code:p[0].trim(),partNo:p[1].trim(),name:p.slice(2).join(',').trim()}:{code:p[0].trim(),name:(p[1]||'').trim()};}).filter(it=>it.code);
+  const items=lines.map(l=>{
+    const p=l.split(/[,\t]/).map(x=>x.trim());
+    const it={code:p[0],name:p[1]||''};
+    if(p[2])it.category=p[2];
+    if(p[3])it.location=p[3];
+    if(!it.location){const m=it.name.match(/^([A-Za-z]{1,4}\d+(?:-[A-Za-z0-9]+)*)\s+/);if(m)it.location=m[1];}
+    return it;
+  }).filter(it=>it.code);
   if(!items.length)return;
   const r=await apiPost({action:'upsertCatalog',items:items,pin:pin});
   if(r.ok){toast('יובאו '+items.length+' פריטים');$('in-catalog').value='';await refreshState();}else toast('שגיאה בייבוא',true);
 };
+function resetNs(){editingId='';['ns-name','ns-team','ns-cat','ns-items','ns-note'].forEach(i=>$(i).value='');nsLocsRender([]);$('b-newsession').textContent='צור ספירה';$('b-ns-cancel').classList.add('hidden');$('new-sum').textContent='➕ ספירה חדשה לצוות';}
+$('b-ns-cancel').onclick=resetNs;
 $('b-newsession').onclick=async()=>{
-  const name=$('in-session').value.trim();if(!name)return;
-  const r=await apiPost({action:'newSession',name:name,pin:pin});
-  if(r.ok){toast('נפתחה ספירה: '+name);$('in-session').value='';await refreshState();}else toast('שגיאה',true);
-};
-$('b-closesession').onclick=async()=>{
-  if(!state||!state.activeSession)return;
-  if(!confirm('לסגור את הספירה הפעילה? אפשר להפעיל אותה שוב מהרשימה.'))return;
-  const r=await apiPost({action:'closeSession',id:state.activeSession,pin:pin});
-  if(r.ok){await apiPost({action:'setSession',id:'',pin:pin});toast('הספירה נסגרה');await refreshState();}else toast('שגיאה',true);
+  const name=$('ns-name').value.trim()||$('ns-team').value.trim();
+  if(!name){toast('נא להזין שם לספירה',true);return;}
+  const f={name:name,team:$('ns-team').value.trim(),locs:[...$('ns-locs').querySelectorAll('.chip.on')].map(b=>b.getAttribute('data-nl')).join('|'),category:$('ns-cat').value.trim(),items:$('ns-items').value.trim(),note:$('ns-note').value.trim(),pin:pin};
+  const r=editingId?await apiPost(Object.assign({action:'updateSession',id:editingId},f)):await apiPost(Object.assign({action:'newSession'},f));
+  if(r.ok){toast(editingId?'הספירה עודכנה':'נפתחה ספירה: '+name);if(!editingId&&r.id){msess=String(r.id);LS.msess=msess;saveLS();}resetNs();$('new-det').open=false;await refreshState();}else toast('שגיאה',true);
 };
 // ---- worker screen wiring ----
 $('b-addworker').onclick=async()=>{
@@ -579,10 +815,10 @@ $('b-addloc').onclick=async()=>{
   renderPickers();
 };
 $('b-start').onclick=()=>{
-  if(!(worker&&loc))return;
-  if(!state||!state.activeSession){toast('אין ספירה פעילה. בקש מהמנהל לפתוח ספירה (כניסת מנהל).',true);return;}
-  $('cur-worker').textContent=worker;$('cur-loc').textContent=loc;
-  renderPend();renderMyRecent();
+  const cs=curSession();
+  if(!(worker&&cs&&loc))return;
+  $('cur-worker').textContent=worker;$('cur-loc').textContent=locName(loc);$('cur-sess').textContent=sessLabel(cs);
+  renderPend();renderMyRecent();renderChecklist();
   showScreen('s-scan');
   if(!running)startCam();
 };
@@ -614,6 +850,7 @@ $('b-code').onclick=async()=>{
 function onState(){
   if(!$('s-mgr').classList.contains('hidden'))renderMgr();
   if(!$('s-worker').classList.contains('hidden'))renderPickers();
+  if(!$('s-scan').classList.contains('hidden')){renderChecklist();renderMyRecent();}
   // mark dups confirmed by server
   if(state&&state.stats&&state.stats.recent){
     // server dup results are applied during syncQueue via toast; recent view marks voided rows
